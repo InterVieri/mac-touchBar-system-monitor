@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./build.sh:*)",
+      "Bash(./package.sh:*)",
+      "Bash(log show:*)",
+      "Bash(open:*)",
+      "Bash(pkill:*)",
+      "Bash(./SystemMonitor.app/Contents/MacOS/SystemMonitor:*)",
+      "Bash(codesign:*)",
+      "Bash(xattr:*)",
+      "Bash(spctl:*)",
+      "Bash(plutil:*)",
+      "Bash(sudo:*)",
+      "Bash(git init:*)",
+      "Bash(git config:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
