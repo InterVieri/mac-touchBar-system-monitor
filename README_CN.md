@@ -1,4 +1,4 @@
-# System Monitor
+# mac-touchBar-system-monitor
 
 [![Swift](https://img.shields.io/badge/Swift-5.7%2B-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue.svg)](https://www.apple.com/macos)
@@ -74,8 +74,8 @@ CPU 占用和内存：
 ### 编译并打包
 
 ```bash
-git clone https://github.com/InterVieri/SystemMonitor.git
-cd SystemMonitor
+git clone https://github.com/InterVieri/mac-touchBar-system-monitor.git
+cd mac-touchBar-system-monitor
 ./package.sh
 ```
 
