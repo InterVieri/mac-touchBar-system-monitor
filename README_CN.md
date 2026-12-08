@@ -1,245 +1,151 @@
 # System Monitor
 
-[![Swift](https://img.shields.io/badge/Swift-5.7-orange.svg)](https://swift.org)
-[![Platform](https://img.shields.io/badge/platform-macOS-blue.svg)](https://www.apple.com/macos)
+[![Swift](https://img.shields.io/badge/Swift-5.7%2B-orange.svg)](https://swift.org)
+[![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue.svg)](https://www.apple.com/macos)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-一个轻量级的 macOS 系统监控应用，采用游戏 HUD 风格界面。实时监控 CPU、内存、GPU、磁盘和网络使用情况，拥有时尚的悬浮窗口。
+[English](README.md) | [简体中文](README_CN.md)
+
+一个常驻在 MacBook Pro 触控栏上的硬件监控条。所有读数一直摆在触控栏上，自己往左滚。不用点击，桌面上也不出现任何东西。
+
+它直接读硬件：CPU 和内存走内核接口，温度和风扇转速走 SMC（主板上的系统管理控制器），显卡核心频率和显存走 IOKit。它不启动任何外部进程；读不到的就显示 `--`，不编数。
 
 ## 预览
 
-<p align="center">
-  <img src="Assets/screenshot.png" alt="System Monitor 截图" width="300">
-</p>
+系统的截图工具截不了触控栏。下面四张图是程序运行时渲染出来的那条画面，从运行中的程序里取出，按项切成四段。
 
-## 功能特性
+CPU 占用和内存：
 
-- **实时 CPU 监控** - 追踪 CPU 使用率百分比
-- **内存使用** - 显示已用/总内存及可视化指示器
-- **GPU 状态** - 通过 IOKit 监控 GPU 使用率
-- **磁盘使用** - 存储空间监控，带进度条显示
-- **网络速度** - 实时上传/下载带宽追踪
-- **悬浮窗口** - 始终置顶，可拖动
-- **HUD 风格界面** - 霓虹配色方案，发光效果
-- **自动刷新** - 可配置的更新间隔（默认 2.5 秒）
-- **低资源占用** - 使用原生 macOS API 构建
+![CPU 占用和内存](screenshots/bar-1.png)
 
-## 颜色方案
+温度：封装、最热核、CPU 旁、显卡核心：
 
-| 组件 | 颜色 | 十六进制 |
-|------|------|----------|
-| CPU | 青色 | `#00FFFF` |
-| 内存 | 绿色 | `#00FF00` |
-| GPU | 橙色 | `#FF8800` |
-| 磁盘 | 紫色 | `#FF00FF` |
-| 网络 | 黄色 | `#FFFF00` |
+![温度](screenshots/bar-2.png)
+
+温度：热管、主板、电池：
+
+![更多温度](screenshots/bar-3.png)
+
+风扇转速、显卡核心频率、显存：
+
+![风扇和显卡](screenshots/bar-4.png)
+
+## 触控栏上有什么
+
+| 分组 | 项目 |
+|---|---|
+| CPU | 整机占用 |
+| 内存 | 已用、缓存、空闲 |
+| 温度 | CPU 封装、最热的核心、CPU 旁、显卡核心、热管、主板、电池 |
+| 风扇 | 风扇 1、风扇 2 的转速 |
+| 显卡 | 核心频率、显存占用 |
+
+每一块里有一个彩色图标、数值、最近 30 秒的走势线，底边还有一条进度条。数值过了档位会变黄或变橙红：
+
+| 项目 | 黄 | 橙红 |
+|---|---|---|
+| CPU 封装温度 | 97 °C 及以上 | 99 °C 及以上 |
+| 最热核温度 | 95 °C 及以上 | 99 °C 及以上 |
+| CPU 旁、主板温度 | 80 °C 及以上 | 90 °C 及以上 |
+| 显卡核心温度 | 85 °C 及以上 | 95 °C 及以上 |
+| 热管温度 | 75 °C 及以上 | 85 °C 及以上 |
+| 电池温度 | 45 °C 及以上 | 55 °C 及以上 |
+| CPU 占用 | 50 % 及以上 | 85 % 及以上 |
+| 已用内存 | 占物理内存 80 % 及以上 | 92 % 及以上 |
+
+其他行为：
+
+- **滚动**：每秒往左走 36 点，无限循环。一份内容比触控栏宽，所以一直在滚。
+- **常驻**：以「系统模态」的方式顶在触控栏上，切换应用也还在。
+- **菜单栏图标**：一个温度计图标，点开只有一项「退出 System Monitor」，快捷键 ⌘Q。
+- **开机启动**：第一次运行时程序自己向系统登记。想关掉，去系统设置 → 通用 → 登录项与扩展。程序不会每次启动再把它打开。
+- **占用**：在下面那台机器上，处理器占用约 1 % 到 4 %，内存约 25 MB。
 
 ## 系统要求
 
-- macOS 12.0 (Monterey) 或更高版本
-- Xcode 14.0+（用于编译）
-- Swift 5.7+
+- 带触控栏的 MacBook Pro。没有触控栏的机器上不会显示任何东西。
+- macOS 13 或更新。
+- 编译需要 Swift 5.7 或更新。编译和打包不需要管理员权限。
+
+实测环境：MacBook Pro 16 英寸 2019 款（MacBookPro16,1，Core i9-9980HK，Radeon Pro 5500M 8 GB），macOS 26.6.2，Swift 6.3.3。
 
 ## 安装
 
-### 方式 1：下载预编译版本
-
-1. 从 [Releases](../../releases) 页面下载最新的 `.app` 安装包
-2. 将 `SystemMonitor.app` 移动到 `/Applications`
-3. 右键选择"打开"（仅首次运行需要，因为应用未签名）
-
-### 方式 2：从源码构建
+### 编译并打包
 
 ```bash
-# 克隆仓库
 git clone https://github.com/InterVieri/SystemMonitor.git
 cd SystemMonitor
-
-# 使用 Swift Package Manager 构建
-swift build
-
-# 运行应用
-swift run
-```
-
-### 方式 3：构建并打包
-
-```bash
-# 构建并创建 .app 安装包
-./build.sh
 ./package.sh
-
-# 安装到 /Applications（可选）
-./install.sh
 ```
 
-### 方式 4：Xcode 项目
+`package.sh` 会先结束正在运行的 SystemMonitor，然后编译，在仓库目录里生成 `SystemMonitor.app`。最后它会问要不要试运行，直接回车跳过。
 
-1. 打开 Xcode
-2. 创建新的 macOS App 项目
-3. 将所有 `.swift` 文件添加到项目
-4. 构建并运行（⌘R）
+要在仓库目录里用 `./package.sh` 运行它。这个脚本是按进程名结束正在运行的那份的，用完整路径去启动它，会把它所在的那个终端一起结束掉。
 
-## 使用方法
-
-### 启动应用
+### 装进应用程序
 
 ```bash
-# 从应用程序启动
+cp -R SystemMonitor.app /Applications/
 open /Applications/SystemMonitor.app
-
-# 或从命令行启动
-open SystemMonitor.app
 ```
 
-### 窗口控制
+`./install.sh` 做的是同样的事，会先让你确认，并且需要管理员密码。
 
-- **拖动**：点击窗口任意位置并拖动来移动
-- **关闭**：使用 ⌘Q 或悬停时出现的关闭按钮
-- **始终置顶**：窗口自动浮动在其他窗口上方
+这个程序没有签名。在同一台 Mac 上编译出来的可以直接打开。拷到别的 Mac 上，第一次打开时系统可能要你去「系统设置 → 隐私与安全性」里允许。
 
-### 卸载
+## 使用
 
-```bash
-# 运行卸载脚本
-./uninstall.sh
+- 启动后触控栏上出现这条。程序坞和桌面上不出现任何东西。
+- 退出：点菜单栏上的温度计图标，选「退出 System Monitor」。
+- 触控栏在一段时间没有人操作后会自己熄灭。这是 macOS 的省电行为，和主屏的关闭时间各算各的。动一下鼠标或按一下键，这条就回来。
 
-# 或手动删除
-sudo rm -rf /Applications/SystemMonitor.app
-```
+## 卸载
 
-## 项目结构
+1. 从菜单栏图标退出程序。
+2. 想连开机启动一并清掉的话，去系统设置 → 通用 → 登录项与扩展，把 SystemMonitor 关掉。
+3. 删除 `/Applications/SystemMonitor.app`，或者运行 `./uninstall.sh`。
 
-```
-SystemMonitor/
-├── SystemMonitorApp.swift          # 应用入口与委托
-├── Models/
-│   ├── SystemStats.swift           # 系统统计数据模型
-│   └── StatsUpdateTimer.swift      # 更新定时器管理
-├── Views/
-│   ├── MonitorWindow.swift         # 主悬浮窗口视图
-│   └── Components/
-│       ├── CPUMonitorView.swift    # CPU 监控组件
-│       ├── MemoryMonitorView.swift # 内存监控组件
-│       ├── GPUMonitorView.swift    # GPU 监控组件
-│       ├── DiskMonitorView.swift   # 磁盘监控组件
-│       ├── NetworkMonitorView.swift # 网络监控组件
-│       └── TemperatureMonitorView.swift # 温度监控
-├── Utilities/
-│   ├── SystemInfoFetcher.swift     # 核心系统信息获取
-│   └── HUDStyle.swift              # HUD 样式与颜色定义
-├── Resources/
-│   ├── Info.plist                  # 应用配置
-│   └── Assets.xcassets/            # 应用资源
-├── Package.swift                   # SPM 包定义
-├── build.sh                        # 构建脚本
-├── package.sh                      # 打包脚本
-├── install.sh                      # 安装脚本
-└── uninstall.sh                    # 卸载脚本
-```
+## 换到别的 Mac 上用
 
-## 自定义
+传感器的键名只在上文那一个机型上实测过。和机型有关的东西集中在下面几处：
 
-### 修改刷新间隔
+- 温度和风扇的键名：`Utilities/SystemInfoFetcher.swift` 里的 `temperatures()` 和 `fanSpeeds()`。
+- 触控栏上显示哪些项、变色的档位、走势线的跨度、风扇的满格转速、滚动速度：`Utilities/StatusMarquee.swift` 里的 `entries` 和 `speed`。
+- 显存总量：`Utilities/StatusMarquee.swift` 里的 `videoMemoryTotalBytes`。
+- 取数间隔：`Models/StatsUpdateTimer.swift` 里的 `refreshInterval`。
 
-编辑 `Models/StatsUpdateTimer.swift`：
+## 它是怎么做的
 
-```swift
-var refreshInterval: TimeInterval = 2.5  // 改为所需的秒数
-```
+- **常驻**：用 `presentSystemModalTouchBar(_:placement:systemTrayItemIdentifier:)` 把这条顶上触控栏，配合系统私有库 `DFRFoundation` 里的两个函数。它们的声明在 `CTouchBarPrivate/include/TouchBarPrivateApi.h`，这份声明取自 MTMR。
+- **滚动**：整条内容是一张位图，放在一个图层上，由 Core Animation 做无限循环的位移动画。每秒只把会变的数值、进度条和走势线，在一张缓存好的底图上重画一遍。
+- **读数**：CPU 占用和内存来自内核的 `host_statistics` 系列接口；温度和风扇通过 `IOConnectCallStructMethod` 直接问 `AppleSMC`；显卡核心频率和显存来自显卡加速器节点的 `PerformanceStatistics`。
 
-### 修改颜色
+显卡占用率是有意不放的。在这块显卡上，能读到的几个占用率数值和 `powermetrics` 的数对不上，所以只显示核心频率和显存。
 
-编辑 `Utilities/HUDStyle.swift`：
+让这条常驻在触控栏上用的是系统私有接口，以后的 macOS 版本里有可能失效。
 
-```swift
-static let cpuColor = Color(red: 0.0, green: 1.0, blue: 1.0)
-```
+## 已知限制
 
-### 调整窗口大小
+- 不显示显卡占用率，原因见上。
+- 显卡显示 `0MHz`，表示独立显卡在休眠。
+- 开机启动已经登记，系统的登录项数据库里是启用状态。但没有做过真实重启的验证。
+- 显卡核心频率和显存每 5 秒读一次，其余每秒读一次。
+- 热管和主板这两个温度键，iStats 也没有给它们命名。这两个名字是在这一台机器上实测后定的。
 
-编辑 `SystemMonitorApp.swift`：
+## 这个包里的另一个程序
 
-```swift
-let windowWidth: CGFloat = 200
-let windowHeight: CGFloat = 500
-```
-
-## 技术细节
-
-### 使用的系统 API
-
-- `host_processor_info()` - 通过 Mach 内核获取 CPU 统计
-- `host_statistics()` - 内存统计
-- `IOKit` - GPU 和硬件信息
-- `URL.resourceValues` - 磁盘使用情况
-- `ProcessExecution` - 通过 `netstat` 命令获取网络统计
-
-### 窗口属性
-
-- **样式**：无边框，透明背景
-- **层级**：`.floating`（始终置顶）
-- **行为**：加入所有空间，全屏辅助
-- **交互**：可通过窗口背景拖动
-
-## 故障排除
-
-### 启动后看不到应用
-- 检查是否已有实例在运行：`ps aux | grep SystemMonitor`
-- 窗口具有透明背景 - 仔细查看
-- 尝试点击 Dock 图标将其置于前台
-
-### 网络速度显示为 0
-- 网络统计基于采样差值计算
-- 等待 2-3 个刷新周期（约 7-10 秒）数据才会出现
-
-### GPU 使用率始终显示 0
-- macOS 的 GPU 监控 API 有限
-- 应用使用 IOKit 注册表进行估算
-- 这是平台的已知限制
-
-### 首次运行无法打开
-由于应用未签名，您可能需要：
-1. 前往"系统偏好设置" → "安全性与隐私"
-2. 点击"仍要打开"按钮
-3. 或右键点击应用，选择"打开"
-
-## 开发路线
-
-- [ ] 电池百分比监控
-- [ ] 风扇速度追踪
-- [ ] 多显示器支持
-- [ ] 用户偏好设置窗口
-- [ ] 多种颜色主题
-- [ ] 迷你模式（紧凑视图）
-- [ ] 点击穿透模式
-- [ ] 保存窗口位置
-- [ ] 代码签名用于分发
-
-## 贡献
-
-欢迎贡献！请随时提交 Pull Request。
-
-1. Fork 本仓库
-2. 创建您的特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
+**ClaudeHelpTool** 是同一个包里的第二个可执行程序，一个查 Claude Code 命令用的小工具。`swift build` 会把两个程序一起编译。`./package-help.sh` 用来打包 `ClaudeHelpTool.app`。
 
 ## 许可证
 
-本项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件。
+MIT，见 [LICENSE](LICENSE)。
 
 ## 致谢
 
-- 使用 [Swift](https://swift.org) 和 [SwiftUI](https://developer.apple.com/xcode/swiftui/) 构建
-- 灵感来自游戏 HUD 界面和系统监控工具
-- 使用原生 macOS API 获得最佳性能
+- 让这条常驻在触控栏上的调用和私有声明，来自 [MTMR](https://github.com/Toxblh/MTMR)（MIT License）。
+- 读 SMC 的请求布局参考了 [iStats](https://github.com/Chris911/iStats) 的做法。
 
 ## 作者
 
-由 [@InterVieri](https://github.com/InterVieri) 创建
-
----
-
-**注意**：这是一个个人项目，仅供教育目的。使用风险自负。
+[@InterVieri](https://github.com/InterVieri)

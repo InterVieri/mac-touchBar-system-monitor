@@ -1,245 +1,151 @@
 # System Monitor
 
-[![Swift](https://img.shields.io/badge/Swift-5.7-orange.svg)](https://swift.org)
-[![Platform](https://img.shields.io/badge/platform-macOS-blue.svg)](https://www.apple.com/macos)
+[![Swift](https://img.shields.io/badge/Swift-5.7%2B-orange.svg)](https://swift.org)
+[![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue.svg)](https://www.apple.com/macos)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-A lightweight macOS system monitoring application with a game HUD-style interface. Monitor your system's CPU, memory, GPU, disk, and network usage in real-time with a sleek floating window.
+[English](README.md) | [简体中文](README_CN.md)
+
+A hardware monitor that lives on the MacBook Pro Touch Bar. Every reading is on the bar at all times and scrolls left on its own. There is nothing to click, and nothing on the desktop.
+
+It reads the hardware directly: CPU and memory through the kernel interfaces, temperatures and fan speeds through the SMC, GPU clock and video memory through IOKit. It never launches helper processes, and it shows `--` for anything it cannot read instead of making a number up.
 
 ## Preview
 
-<p align="center">
-  <img src="Assets/screenshot.png" alt="System Monitor Screenshot" width="300">
-</p>
+The Touch Bar cannot be captured with the system screenshot tool. The images below are the bar's rendered output, taken from the running app and split into four parts.
 
-## Features
+CPU load and memory:
 
-- **Real-time CPU Monitoring** - Track CPU utilization percentage
-- **Memory Usage** - Display used/total RAM with visual indicators
-- **GPU Status** - Monitor GPU usage via IOKit
-- **Disk Usage** - Storage space monitoring with progress bars
-- **Network Speed** - Real-time upload/download bandwidth tracking
-- **Floating Window** - Always-on-top, draggable window
-- **HUD Style UI** - Neon color scheme with glow effects
-- **Auto-refresh** - Configurable update intervals (default: 2.5s)
-- **Minimal Resource Footprint** - Built with native macOS APIs
+![CPU load and memory](screenshots/bar-1.png)
 
-## Color Scheme
+Temperatures: CPU package, hottest core, CPU proximity, GPU core:
 
-| Component | Color | Hex |
-|-----------|-------|-----|
-| CPU | Cyan | `#00FFFF` |
-| Memory | Green | `#00FF00` |
-| GPU | Orange | `#FF8800` |
-| Disk | Purple | `#FF00FF` |
-| Network | Yellow | `#FFFF00` |
+![Temperatures](screenshots/bar-2.png)
+
+Temperatures: heat pipe, logic board, battery:
+
+![More temperatures](screenshots/bar-3.png)
+
+Fan speeds, GPU clock and video memory:
+
+![Fans and GPU](screenshots/bar-4.png)
+
+## What is on the bar
+
+| Group | Items |
+|---|---|
+| CPU | Total load |
+| Memory | Used, cached, free |
+| Temperatures | CPU package, hottest core, CPU proximity, GPU core, heat pipe, logic board, battery |
+| Fans | Speed of fan 1 and fan 2 |
+| GPU | Core clock, video memory in use |
+
+Each block has a colored icon, the value, a line chart of the last 30 seconds, and a progress bar along the bottom edge. A value turns yellow or orange-red when it crosses a threshold:
+
+| Item | Yellow | Orange-red |
+|---|---|---|
+| CPU package temperature | 97 °C and above | 99 °C and above |
+| Hottest core temperature | 95 °C and above | 99 °C and above |
+| CPU proximity and logic board temperature | 80 °C and above | 90 °C and above |
+| GPU core temperature | 85 °C and above | 95 °C and above |
+| Heat pipe temperature | 75 °C and above | 85 °C and above |
+| Battery temperature | 45 °C and above | 55 °C and above |
+| CPU load | 50 % and above | 85 % and above |
+| Memory used | 80 % of RAM and above | 92 % of RAM and above |
+
+Other behavior:
+
+- **Scrolling**: the bar moves left at 36 points per second and loops forever. One copy of the content is wider than the Touch Bar, so it always scrolls.
+- **Stays put**: the bar is presented as a system-modal Touch Bar and remains there when you switch apps.
+- **Menu bar item**: a thermometer icon with a single entry, "Quit System Monitor" (⌘Q).
+- **Launch at login**: the app registers itself with the system the first time it runs. Turn it off in System Settings → General → Login Items & Extensions. The app does not turn it back on.
+- **Footprint**: about 1 % to 4 % CPU and about 25 MB of memory on the machine listed below.
 
 ## Requirements
 
-- macOS 12.0 (Monterey) or later
-- Xcode 14.0+ (for building)
-- Swift 5.7+
+- A MacBook Pro with a Touch Bar. On a Mac without one, nothing is shown.
+- macOS 13 or later.
+- Swift 5.7 or later to build. Building and packaging need no administrator access.
 
-## Installation
+Tested on a MacBook Pro 16-inch 2019 (MacBookPro16,1, Core i9-9980HK, Radeon Pro 5500M with 8 GB) with macOS 26.6.2 and Swift 6.3.3.
 
-### Option 1: Download Pre-built Release
+## Install
 
-1. Download the latest `.app` bundle from the [Releases](../../releases) page
-2. Move `SystemMonitor.app` to `/Applications`
-3. Right-click and select "Open" (first run only, due to unsigned app)
-
-### Option 2: Build from Source
+### Build and package
 
 ```bash
-# Clone the repository
 git clone https://github.com/InterVieri/SystemMonitor.git
 cd SystemMonitor
-
-# Build using Swift Package Manager
-swift build
-
-# Run the application
-swift run
-```
-
-### Option 3: Build and Package
-
-```bash
-# Build and create .app bundle
-./build.sh
 ./package.sh
-
-# Install to /Applications (optional)
-./install.sh
 ```
 
-### Option 4: Xcode Project
+`package.sh` quits any running SystemMonitor, builds the package and creates `SystemMonitor.app` in the repository directory. At the end it asks whether to run a test. Press Enter to skip.
 
-1. Open Xcode
-2. Create a new macOS App project
-3. Add all `.swift` files to the target
-4. Build and run (⌘R)
+Run it from inside the repository directory as `./package.sh`. The script quits the running copy by process name, so starting it by its full path also terminates the shell that started it.
 
-## Usage
-
-### Starting the App
+### Install
 
 ```bash
-# From Applications
+cp -R SystemMonitor.app /Applications/
 open /Applications/SystemMonitor.app
-
-# Or from command line
-open SystemMonitor.app
 ```
 
-### Window Controls
+`./install.sh` does the same with a confirmation prompt and an administrator password.
 
-- **Drag**: Click and drag anywhere on the window to move it
-- **Close**: Use ⌘Q or the close button that appears on hover
-- **Always on Top**: The window floats above other windows automatically
+The app is not signed. A copy built on the same Mac opens directly. On another Mac, macOS may ask you to allow it in System Settings → Privacy & Security the first time.
 
-### Uninstall
+## Use
 
-```bash
-# Run the uninstall script
-./uninstall.sh
+- After launch the bar appears on the Touch Bar. The Dock and the desktop show nothing.
+- To quit, click the thermometer icon in the menu bar and choose "Quit System Monitor".
+- The Touch Bar turns off by itself after a while without input. That is macOS saving power. It is independent of the display sleep timer, and moving the mouse or touching a key brings the bar back.
 
-# Or manually remove
-sudo rm -rf /Applications/SystemMonitor.app
-```
+## Uninstall
 
-## Project Structure
+1. Quit the app from the menu bar item.
+2. If you also want the login item gone, turn SystemMonitor off in System Settings → General → Login Items & Extensions.
+3. Delete `/Applications/SystemMonitor.app`, or run `./uninstall.sh`.
 
-```
-SystemMonitor/
-├── SystemMonitorApp.swift          # App entry point & delegate
-├── Models/
-│   ├── SystemStats.swift           # System stats data model
-│   └── StatsUpdateTimer.swift      # Update timer management
-├── Views/
-│   ├── MonitorWindow.swift         # Main floating window view
-│   └── Components/
-│       ├── CPUMonitorView.swift    # CPU monitor component
-│       ├── MemoryMonitorView.swift # Memory monitor component
-│       ├── GPUMonitorView.swift    # GPU monitor component
-│       ├── DiskMonitorView.swift   # Disk monitor component
-│       ├── NetworkMonitorView.swift # Network monitor component
-│       └── TemperatureMonitorView.swift # Temperature monitoring
-├── Utilities/
-│   ├── SystemInfoFetcher.swift     # Core system info fetching
-│   └── HUDStyle.swift              # HUD style & color definitions
-├── Resources/
-│   ├── Info.plist                  # App configuration
-│   └── Assets.xcassets/            # App resources
-├── Package.swift                   # SPM package definition
-├── build.sh                        # Build script
-├── package.sh                      # Packaging script
-├── install.sh                      # Installation script
-└── uninstall.sh                    # Uninstallation script
-```
+## Adapt it to another Mac
 
-## Customization
+The sensor keys were verified on the model listed above only. Everything that is specific to it is in a few places:
 
-### Change Refresh Interval
+- Temperature and fan keys: `temperatures()` and `fanSpeeds()` in `Utilities/SystemInfoFetcher.swift`.
+- Items on the bar, color thresholds, span of the line charts, full-scale speed of the fans and the scroll speed: `entries` and `speed` in `Utilities/StatusMarquee.swift`.
+- Video memory size: `videoMemoryTotalBytes` in `Utilities/StatusMarquee.swift`.
+- Sampling interval: `refreshInterval` in `Models/StatsUpdateTimer.swift`.
 
-Edit `Models/StatsUpdateTimer.swift`:
+## How it works
 
-```swift
-var refreshInterval: TimeInterval = 2.5  // Change to desired seconds
-```
+- **Staying on the Touch Bar**: the bar is presented with `presentSystemModalTouchBar(_:placement:systemTrayItemIdentifier:)`, together with two functions from the private `DFRFoundation` framework. Their declarations are in `CTouchBarPrivate/include/TouchBarPrivateApi.h`, which comes from MTMR.
+- **Scrolling**: the whole strip is one bitmap on a layer that Core Animation shifts in an endless loop. Once per second only the values, progress bars and line charts are redrawn on top of a cached base image.
+- **Readings**: CPU load and memory from the kernel's `host_statistics` calls, temperatures and fan speeds through `IOConnectCallStructMethod` to `AppleSMC`, GPU clock and video memory from the accelerator node's `PerformanceStatistics`.
 
-### Modify Colors
+GPU utilization is not shown on purpose. On this GPU the available utilization readings did not match `powermetrics`, so only the clock and the memory figures are displayed.
 
-Edit `Utilities/HUDStyle.swift`:
+The Touch Bar functions are private API and may stop working in a future macOS release.
 
-```swift
-static let cpuColor = Color(red: 0.0, green: 1.0, blue: 1.0)
-```
+## Known limits
 
-### Adjust Window Size
+- GPU utilization is not displayed. See above.
+- A GPU clock of `0MHz` means the discrete GPU is asleep.
+- Launch at login is registered and enabled in the system's login item database. A real restart has not been tested.
+- GPU clock and video memory are refreshed every 5 seconds. Everything else is refreshed every second.
+- Two of the temperature keys, heat pipe and logic board, are not named by iStats either. Their names come from measurements on this one machine.
 
-Edit `SystemMonitorApp.swift`:
+## Also in this package
 
-```swift
-let windowWidth: CGFloat = 200
-let windowHeight: CGFloat = 500
-```
-
-## Technical Details
-
-### System APIs Used
-
-- `host_processor_info()` - CPU statistics via Mach kernel
-- `host_statistics()` - Memory statistics
-- `IOKit` - GPU and hardware information
-- `URL.resourceValues` - Disk usage
-- `ProcessExecution` - Network stats via `netstat` command
-
-### Window Properties
-
-- **Style**: Borderless, transparent background
-- **Level**: `.floating` (always on top)
-- **Behavior**: Joins all spaces, full-screen auxiliary
-- **Interaction**: Movable by window background
-
-## Troubleshooting
-
-### App doesn't appear after launch
-- Check if an instance is already running: `ps aux | grep SystemMonitor`
-- The window has a transparent background - look carefully
-- Try clicking the Dock icon to bring it to front
-
-### Network stats showing 0
-- Network statistics calculate deltas between samples
-- Wait 2-3 refresh cycles (~7-10 seconds) for data to appear
-
-### GPU usage always shows 0
-- macOS has limited GPU monitoring APIs
-- The app uses IOKit registry as an approximation
-- This is a known limitation of the platform
-
-### First run won't open
-Since the app is unsigned, you may need to:
-1. Go to "System Preferences" → "Security & Privacy"
-2. Click "Open Anyway" button
-3. Or right-click the app and select "Open"
-
-## Roadmap
-
-- [ ] Battery percentage monitoring
-- [ ] Fan speed tracking
-- [ ] Multi-monitor support
-- [ ] User preferences window
-- [ ] Multiple color themes
-- [ ] Mini mode (compact view)
-- [ ] Click-through mode
-- [ ] Save window position
-- [ ] Code signing for distribution
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+**ClaudeHelpTool** is a second executable in the same package: a small reference app for Claude Code commands. `swift build` builds both programs. `./package-help.sh` packages `ClaudeHelpTool.app`.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT. See [LICENSE](LICENSE).
 
 ## Acknowledgments
 
-- Built with [Swift](https://swift.org) and [SwiftUI](https://developer.apple.com/xcode/swiftui/)
-- Inspired by game HUD interfaces and system monitoring tools
-- Uses native macOS APIs for optimal performance
+- The Touch Bar presentation calls and the private declarations come from [MTMR](https://github.com/Toxblh/MTMR) (MIT License).
+- The SMC request layout follows the approach of [iStats](https://github.com/Chris911/iStats).
 
 ## Author
 
-Created by [@InterVieri](https://github.com/InterVieri)
-
----
-
-**Note**: This is a personal project for educational purposes. Use at your own risk.
+[@InterVieri](https://github.com/InterVieri)
