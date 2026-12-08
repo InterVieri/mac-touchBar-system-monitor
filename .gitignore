@@ -148,5 +148,8 @@ Temporary Items
 Config.local.xcconfig
 *.local.xcconfig
 
+# AI coding assistant's per-machine settings (local paths, permission rules)
+.claude/settings.local.json
+
 # Application bundle (if you want to exclude the built app)
 SystemMonitor.app
