@@ -39,9 +39,10 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'EOF'
     <key>CFBundleVersion</key>
     <string>1.0</string>
     <key>LSMinimumSystemVersion</key>
-    <string>12.0</string>
-    <!-- <key>LSUIElement</key> -->
-    <!-- <true/> -->
+    <string>13.0</string>
+    <!-- 后台应用：不进程序坞、不抢前台。这个程序只住在触控栏上 -->
+    <key>LSUIElement</key>
+    <true/>
 </dict>
 </plist>
 EOF

@@ -1,0 +1,4 @@
+module TouchBarPrivateApi {
+    header "TouchBarPrivateApi.h"
+    export *
+}

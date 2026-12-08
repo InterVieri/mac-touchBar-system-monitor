@@ -1,25 +1,25 @@
-import Foundation
+//
+//  StatsUpdateTimer.swift
+//  System Monitor
+//
+//  定时取数。取数在一条串行队列上做：一轮没取完，下一轮不会同时开始。
+//
+
 import Combine
+import Foundation
 
 class StatsUpdateTimer: ObservableObject {
-    @Published var systemStats: SystemStats = SystemStats(
-        cpuUsage: 0,
-        memoryUsed: 0,
-        memoryTotal: 0,
-        gpuUsage: 0,
-        diskUsed: 0,
-        diskTotal: 0,
-        networkUpload: 0,
-        networkDownload: 0,
-        temperature: nil
-    )
+    @Published var systemStats = SystemStats()
 
     private var timer: Timer?
     private let fetcher = SystemInfoFetcher()
-    private var lastNetworkHistory: NetworkHistory?
-    private var lastUpdateTime: Date?
+    private let queue = DispatchQueue(label: "SystemMonitor.stats", qos: .utility)
+    private var lastTicks: CPUTicks?   // 上一次的 CPU 计数，只在 queue 上读写
+    private var tick: Int = 0          // 取过多少次数，只在 queue 上读写
+    private var lastGPU: (coreClockMHz: Double?, usedVideoMemoryBytes: UInt64?)?   // 上一次读到的显卡两个数，只在 queue 上读写
+    private static let gpuEveryTicks = 5    // 显卡的两个数变化慢，五秒读一次。每读一次都要把显卡设备重新找一遍，是取数里第二费时间的
 
-    var refreshInterval: TimeInterval = 2.0
+    var refreshInterval: TimeInterval = 1.0    // 一秒取一次：走势图画的是最近 30 秒，两秒一个点太粗
 
     init() {
         startTimer()
@@ -39,47 +39,33 @@ class StatsUpdateTimer: ObservableObject {
     }
 
     private func updateStats() {
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        queue.async { [weak self] in
             guard let self = self else { return }
 
-            var stats = SystemStats(
-                cpuUsage: self.fetcher.getCPUUsage(),
-                memoryUsed: self.fetcher.getMemoryInfo().used,
-                memoryTotal: self.fetcher.getMemoryInfo().total,
-                gpuUsage: self.fetcher.getGPUUsage(),
-                diskUsed: self.fetcher.getDiskInfo().used,
-                diskTotal: self.fetcher.getDiskInfo().total,
-                networkUpload: 0,
-                networkDownload: 0,
-                temperature: self.fetcher.getTemperature()
-            )
+            var stats = SystemStats()
 
-            // Calculate network speed
-            let currentTime = Date()
-            if let lastTime = self.lastUpdateTime,
-               let lastHistory = self.lastNetworkHistory {
-                let timeDiff = currentTime.timeIntervalSince(lastTime)
-
-                if timeDiff > 0 {
-                    // Use simple packet count from netstat
-                    if let (currentUpload, currentDownload) = self.fetcher.getSimpleNetworkStats() {
-                        let uploadDiff = currentUpload - lastHistory.uploadBytes
-                        let downloadDiff = currentDownload - lastHistory.downloadBytes
-
-                        // Convert to KB/s
-                        stats.networkUpload = Double(uploadDiff) / timeDiff / 1024.0
-                        stats.networkDownload = Double(downloadDiff) / timeDiff / 1024.0
-
-                        self.lastNetworkHistory = NetworkHistory(upload: currentUpload, download: currentDownload)
-                    }
+            if let now = self.fetcher.cpuTicks() {
+                if let last = self.lastTicks {
+                    stats.cpuUsage = SystemInfoFetcher.cpuUsage(from: last, to: now)
                 }
-            } else {
-                // First time - just store current values
-                if let (currentUpload, currentDownload) = self.fetcher.getSimpleNetworkStats() {
-                    self.lastNetworkHistory = NetworkHistory(upload: currentUpload, download: currentDownload)
-                }
+                self.lastTicks = now
             }
-            self.lastUpdateTime = currentTime
+            if let memory = self.fetcher.memoryCounts() {
+                stats.memoryUsed = SystemInfoFetcher.memoryUsed(memory)
+                stats.memoryCached = SystemInfoFetcher.memoryCached(memory)
+                stats.memoryFree = SystemInfoFetcher.memoryFree(memory)
+                stats.memoryTotal = SystemInfoFetcher.physicalMemory
+            }
+            self.tick += 1
+            if self.tick % StatsUpdateTimer.gpuEveryTicks == 1 {
+                self.lastGPU = self.fetcher.gpuStatistics().map { ($0.coreClockMHz, $0.usedVideoMemoryBytes) }
+            }
+            if let gpu = self.lastGPU {
+                stats.gpuCoreClockMHz = gpu.coreClockMHz
+                stats.gpuMemoryUsed = gpu.usedVideoMemoryBytes
+            }
+            stats.temperatures = self.fetcher.temperatures()
+            stats.fanSpeeds = self.fetcher.fanSpeeds()
 
             DispatchQueue.main.async {
                 self.systemStats = stats
